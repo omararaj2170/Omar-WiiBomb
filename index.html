@@ -3,66 +3,79 @@
 <head>
 <meta charset="UTF-8">
 <title>Omardows</title>
-<script src="./v86.js"></script>
+<script src="./libv86.js"></script>
 
 <style>
-  body {
-    background: #111;
-    color: #0f0;
-    font-family: monospace;
-    text-align: center;
-  }
+body {
+  background:#111;
+  color:#0f0;
+  font-family:monospace;
+  text-align:center;
+}
 
-  #topbar {
-    margin-top: 10px;
-  }
+#screen {
+  width:800px;
+  height:500px;
+  margin:10px auto;
+  border:2px solid #0f0;
+  background:black;
+}
 
-  select, button {
-    padding: 8px;
-    margin: 5px;
-    background: #000;
-    color: #0f0;
-    border: 1px solid #0f0;
-    cursor: pointer;
-  }
+#topbar select {
+  padding:8px;
+  background:#000;
+  color:#0f0;
+  border:1px solid #0f0;
+}
 
-  #screen {
-    width: 800px;
-    height: 500px;
-    margin: 15px auto;
-    border: 2px solid #0f0;
-    background: black;
-  }
+#startbar {
+  position:fixed;
+  bottom:0;
+  width:100%;
+  background:#000;
+  border-top:2px solid #0f0;
+  padding:5px;
+}
 
-  #startbar {
-    position: fixed;
-    bottom: 0;
-    width: 100%;
-    background: #000;
-    border-top: 2px solid #0f0;
-    padding: 5px;
-    text-align: left;
-  }
+#startMenu {
+  position:fixed;
+  bottom:40px;
+  left:10px;
+  background:#000;
+  border:1px solid #0f0;
+  display:none;
+  padding:10px;
+}
 
-  #startMenu {
-    position: fixed;
-    bottom: 40px;
-    left: 10px;
-    background: #000;
-    border: 1px solid #0f0;
-    display: none;
-    padding: 10px;
-  }
+.menu-item {
+  padding:5px;
+  cursor:pointer;
+}
+.menu-item:hover {
+  background:#0f0;
+  color:#000;
+}
 
-  .menu-item {
-    padding: 5px;
-    cursor: pointer;
-  }
+/* Keyboard /
+#keyboard {
+  margin-top:10px;
+}
+.key {
+  display:inline-block;
+  padding:8px;
+  margin:2px;
+  border:1px solid #0f0;
+  cursor:pointer;
+}
 
-  .menu-item:hover {
-    background: #0f0;
-    color: #000;
-  }
+/ Touchpad /
+#touchpad {
+  width:300px;
+  height:150px;
+  margin:10px auto;
+  border:2px solid #0f0;
+  background:#000;
+}
 </style>
 </head>
 
@@ -71,34 +84,63 @@
 <h2>💻 Omardows</h2>
 
 <div id="topbar">
-  <select id="osSelect">
-    <option value="win1.img">Windows 1.0</option>
-    <option value="win2.img">Windows 2.0</option>
-    <option value="win21.img">Windows 2.1</option>
-    <option value="win30.img">Windows 3.0</option>
-    <option value="win31.img">Windows 3.1</option>
-  </select>
-
-  <button onclick="startOS()">Start OS</button>
+<select id="osSelect">
+<option value="win1.img">Windows 1.0</option>
+<option value="win2.img">Windows 2.0</option>
+<option value="win21.img">Windows 2.1</option>
+<option value="win30.img">Windows 3.0</option>
+<option value="win31.img">Windows 3.1</option>
+</select>
 </div>
+
+<p>Tap screen to activate mouse</p>
 
 <div id="screen"></div>
 
-<!-- Start bar -->
-<div id="startbar">
-  <button onclick="toggleMenu()">Start</button>
+<!-- Touchpad -->
+<div id="touchpad"></div>
+
+<!-- Keyboard -->
+<div id="keyboard">
+<div class="key" onclick="press('q')">Q</div>
+<div class="key" onclick="press('w')">W</div>
+<div class="key" onclick="press('e')">E</div>
+<div class="key" onclick="press('r')">R</div>
+<div class="key" onclick="press('t')">T</div>
+<div class="key" onclick="press('y')">Y</div>
+<div class="key" onclick="press('u')">U</div>
+<div class="key" onclick="press('i')">I</div>
+<div class="key" onclick="press('o')">O</div>
+<div class="key" onclick="press('p')">P</div>
+<br>
+<div class="key" onclick="press('a')">A</div>
+<div class="key" onclick="press('s')">S</div>
+<div class="key" onclick="press('d')">D</div>
+<div class="key" onclick="press('f')">F</div>
+<div class="key" onclick="press('g')">G</div>
+<div class="key" onclick="press('h')">H</div>
+<div class="key" onclick="press('j')">J</div>
+<div class="key" onclick="press('k')">K</div>
+<div class="key" onclick="press('l')">L</div>
+<br>
+<div class="key" onclick="press(' ')">SPACE</div>
+<div class="key" onclick="enter()">ENTER</div>
 </div>
 
-<!-- Start menu -->
+<!-- Start bar -->
+<div id="startbar">
+<button onclick="toggleMenu()">Start</button>
+</div>
+
+<!-- Menu -->
 <div id="startMenu">
-  <div class="menu-item" onclick="startOS()" id="bootOption">
-    Boot OS
-  </div>
-  <div class="menu-item" onclick="shutdown()">Shutdown</div>
+<div class="menu-item" onclick="startOS()" id="bootOption">Boot OS</div>
+<div class="menu-item" onclick="shutdown()">Shutdown</div>
 </div>
 
 <script>
 let emulator;
+let lastX = 0, lastY = 0;
 
 function startOS() {
   let select = document.getElementById("osSelect");
@@ -112,6 +154,9 @@ function startOS() {
 
     memory_size: 64 * 1024 * 1024,
     vga_memory_size: 8 * 1024 * 1024,
+
+    bios: { url: "./seabios.bin" },
+    vga_bios: { url: "./vgabios.bin" },
 
     hda: {
       url: "./AIO/" + img
@@ -142,16 +187,47 @@ function closeMenu() {
 
 function updateBootText() {
   let select = document.getElementById("osSelect");
-  let selectedText = select.options[select.selectedIndex].text;
+  let text = select.options[select.selectedIndex].text;
+  document.getElementById("bootOption").innerText = "Boot " + text;
+}
+document.getElementById("osSelect").addEventListener("change", updateBootText);
+updateBootText();
 
-  document.getElementById("bootOption").innerText =
-    "Boot " + selectedText;
+/ Keyboard /
+function press(k) {
+  if (!emulator) return;
+  emulator.keyboard_send_text(k);
+}
+function enter() {
+  if (!emulator) return;
+  emulator.keyboard_send_scancodes([0x1C]);
 }
 
-document.getElementById("osSelect").addEventListener("change", updateBootText);
+/ Touchpad */
+const pad = document.getElementById("touchpad");
 
-// Initialize text on load
-updateBootText();
+pad.addEventListener("touchstart", e => {
+  let t = e.touches[0];
+  lastX = t.clientX;
+  lastY = t.clientY;
+});
+
+pad.addEventListener("touchmove", e => {
+  let t = e.touches[0];
+  let dx = t.clientX - lastX;
+  let dy = t.clientY - lastY;
+
+  if (emulator) {
+    emulator.mouse_send_relative(dx, dy);
+  }
+
+  lastX = t.clientX;
+  lastY = t.clientY;
+});
+
+pad.addEventListener("click", () => {
+  if (emulator) emulator.mouse_click(0, 1);
+});
 </script>
 
 </body>
