@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Omardows</title>
+<script src="./v86.js"></script>
+
+<style>
+  body {
+    background: #111;
+    color: #0f0;
+    font-family: monospace;
+    text-align: center;
+  }
+
+  #topbar {
+    margin-top: 10px;
+  }
+
+  select, button {
+    padding: 8px;
+    margin: 5px;
+    background: #000;
+    color: #0f0;
+    border: 1px solid #0f0;
+    cursor: pointer;
+  }
+
+  #screen {
+    width: 800px;
+    height: 500px;
+    margin: 15px auto;
+    border: 2px solid #0f0;
+    background: black;
+  }
+
+  #startbar {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #000;
+    border-top: 2px solid #0f0;
+    padding: 5px;
+    text-align: left;
+  }
+
+  #startMenu {
+    position: fixed;
+    bottom: 40px;
+    left: 10px;
+    background: #000;
+    border: 1px solid #0f0;
+    display: none;
+    padding: 10px;
+  }
+
+  .menu-item {
+    padding: 5px;
+    cursor: pointer;
+  }
+
+  .menu-item:hover {
+    background: #0f0;
+    color: #000;
+  }
+</style>
+</head>
+
+<body>
+
+<h2>💻 Omardows</h2>
+
+<div id="topbar">
+  <select id="osSelect">
+    <option value="win1.img">Windows 1.0</option>
+    <option value="win2.img">Windows 2.0</option>
+    <option value="win21.img">Windows 2.1</option>
+    <option value="win30.img">Windows 3.0</option>
+    <option value="win31.img">Windows 3.1</option>
+  </select>
+
+  <button onclick="startOS()">Start OS</button>
+</div>
+
+<div id="screen"></div>
+
+<!-- Start bar -->
+<div id="startbar">
+  <button onclick="toggleMenu()">Start</button>
+</div>
+
+<!-- Start menu -->
+<div id="startMenu">
+  <div class="menu-item" onclick="startOS()" id="bootOption">
+    Boot OS
+  </div>
+  <div class="menu-item" onclick="shutdown()">Shutdown</div>
+</div>
+
+<script>
+let emulator;
+
+function startOS() {
+  let select = document.getElementById("osSelect");
+  let img = select.value;
+
+  if (emulator) emulator.stop();
+
+  emulator = new V86({
+    wasm_path: "./v86.wasm",
+    screen_container: document.getElementById("screen"),
+
+    memory_size: 64 * 1024 * 1024,
+    vga_memory_size: 8 * 1024 * 1024,
+
+    hda: {
+      url: "./AIO/" + img
+    },
+
+    autostart: true
+  });
+
+  closeMenu();
+}
+
+function shutdown() {
+  if (emulator) {
+    emulator.stop();
+    document.getElementById("screen").innerHTML = "";
+  }
+  closeMenu();
+}
+
+function toggleMenu() {
+  let menu = document.getElementById("startMenu");
+  menu.style.display = (menu.style.display === "block") ? "none" : "block";
+}
+
+function closeMenu() {
+  document.getElementById("startMenu").style.display = "none";
+}
+
+function updateBootText() {
+  let select = document.getElementById("osSelect");
+  let selectedText = select.options[select.selectedIndex].text;
+
+  document.getElementById("bootOption").innerText =
+    "Boot " + selectedText;
+}
+
+document.getElementById("osSelect").addEventListener("change", updateBootText);
+
+// Initialize text on load
+updateBootText();
+</script>
+
+</body>
+</html>
