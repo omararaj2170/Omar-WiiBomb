@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Omardows</title>
+
 <script src="./v86.js"></script>
 
 <style>
@@ -21,11 +22,27 @@ body {
   background:black;
 }
 
-#topbar select {
+select, button {
   padding:8px;
+  margin:5px;
   background:#000;
   color:#0f0;
   border:1px solid #0f0;
+}
+
+#touchpad {
+  width:300px;
+  height:150px;
+  margin:10px auto;
+  border:2px solid #0f0;
+}
+
+.key {
+  display:inline-block;
+  padding:8px;
+  margin:2px;
+  border:1px solid #0f0;
+  cursor:pointer;
 }
 
 #startbar {
@@ -46,36 +63,6 @@ body {
   display:none;
   padding:10px;
 }
-
-.menu-item {
-  padding:5px;
-  cursor:pointer;
-}
-.menu-item:hover {
-  background:#0f0;
-  color:#000;
-}
-
-/* Keyboard /
-#keyboard {
-  margin-top:10px;
-}
-.key {
-  display:inline-block;
-  padding:8px;
-  margin:2px;
-  border:1px solid #0f0;
-  cursor:pointer;
-}
-
-/ Touchpad /
-#touchpad {
-  width:300px;
-  height:150px;
-  margin:10px auto;
-  border:2px solid #0f0;
-  background:#000;
-}
 </style>
 </head>
 
@@ -83,7 +70,6 @@ body {
 
 <h2>💻 Omardows</h2>
 
-<div id="topbar">
 <select id="osSelect">
 <option value="win1.img">Windows 1.0</option>
 <option value="win2.img">Windows 2.0</option>
@@ -91,38 +77,19 @@ body {
 <option value="win30.img">Windows 3.0</option>
 <option value="win31.img">Windows 3.1</option>
 </select>
-</div>
-
-<p>Tap screen to activate mouse</p>
 
 <div id="screen"></div>
+
+<p>Tap screen to activate mouse</p>
 
 <!-- Touchpad -->
 <div id="touchpad"></div>
 
 <!-- Keyboard -->
-<div id="keyboard">
-<div class="key" onclick="press('q')">Q</div>
-<div class="key" onclick="press('w')">W</div>
-<div class="key" onclick="press('e')">E</div>
-<div class="key" onclick="press('r')">R</div>
-<div class="key" onclick="press('t')">T</div>
-<div class="key" onclick="press('y')">Y</div>
-<div class="key" onclick="press('u')">U</div>
-<div class="key" onclick="press('i')">I</div>
-<div class="key" onclick="press('o')">O</div>
-<div class="key" onclick="press('p')">P</div>
-<br>
+<div>
 <div class="key" onclick="press('a')">A</div>
-<div class="key" onclick="press('s')">S</div>
-<div class="key" onclick="press('d')">D</div>
-<div class="key" onclick="press('f')">F</div>
-<div class="key" onclick="press('g')">G</div>
-<div class="key" onclick="press('h')">H</div>
-<div class="key" onclick="press('j')">J</div>
-<div class="key" onclick="press('k')">K</div>
-<div class="key" onclick="press('l')">L</div>
-<br>
+<div class="key" onclick="press('b')">B</div>
+<div class="key" onclick="press('c')">C</div>
 <div class="key" onclick="press(' ')">SPACE</div>
 <div class="key" onclick="enter()">ENTER</div>
 </div>
@@ -134,19 +101,20 @@ body {
 
 <!-- Menu -->
 <div id="startMenu">
-<div class="menu-item" onclick="startOS()" id="bootOption">Boot OS</div>
-<div class="menu-item" onclick="shutdown()">Shutdown</div>
+<div onclick="startOS()">Boot Selected OS</div>
+<div onclick="shutdown()">Shutdown</div>
 </div>
 
 <script>
-let emulator;
-let lastX = 0, lastY = 0;
+let emulator = null;
 
 function startOS() {
-  let select = document.getElementById("osSelect");
-  let img = select.value;
+  let img = document.getElementById("osSelect").value;
 
-  if (emulator) emulator.stop();
+  if (emulator) {
+    emulator.stop();
+    emulator = null;
+  }
 
   emulator = new V86({
     wasm_path: "./v86.wasm",
@@ -171,49 +139,47 @@ function startOS() {
 function shutdown() {
   if (emulator) {
     emulator.stop();
+    emulator = null;
     document.getElementById("screen").innerHTML = "";
   }
   closeMenu();
 }
 
 function toggleMenu() {
-  let menu = document.getElementById("startMenu");
-  menu.style.display = (menu.style.display === "block") ? "none" : "block";
+  let m = document.getElementById("startMenu");
+  m.style.display = (m.style.display === "block") ? "none" : "block";
 }
 
 function closeMenu() {
   document.getElementById("startMenu").style.display = "none";
 }
 
-function updateBootText() {
-  let select = document.getElementById("osSelect");
-  let text = select.options[select.selectedIndex].text;
-  document.getElementById("bootOption").innerText = "Boot " + text;
-}
-document.getElementById("osSelect").addEventListener("change", updateBootText);
-updateBootText();
-
-/ Keyboard /
+/* Keyboard /
 function press(k) {
   if (!emulator) return;
   emulator.keyboard_send_text(k);
 }
+
 function enter() {
   if (!emulator) return;
   emulator.keyboard_send_scancodes([0x1C]);
 }
 
 / Touchpad */
-const pad = document.getElementById("touchpad");
+let lastX = 0;
+let lastY = 0;
 
-pad.addEventListener("touchstart", e => {
+let pad = document.getElementById("touchpad");
+
+pad.addEventListener("touchstart", function(e) {
   let t = e.touches[0];
   lastX = t.clientX;
   lastY = t.clientY;
 });
 
-pad.addEventListener("touchmove", e => {
+pad.addEventListener("touchmove", function(e) {
   let t = e.touches[0];
+
   let dx = t.clientX - lastX;
   let dy = t.clientY - lastY;
 
@@ -223,9 +189,11 @@ pad.addEventListener("touchmove", e => {
 
   lastX = t.clientX;
   lastY = t.clientY;
+
+  e.preventDefault();
 });
 
-pad.addEventListener("click", () => {
+pad.addEventListener("click", function() {
   if (emulator) emulator.mouse_click(0, 1);
 });
 </script>
